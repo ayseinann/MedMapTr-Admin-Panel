@@ -1,0 +1,104 @@
+@model medmaptr_admin.ViewModels.Dashboard.DashboardStatsViewModel
+@{
+    ViewData["Title"] = "Dashboard";
+}
+
+<div class="max-w-7xl mx-auto flex flex-col gap-8">
+    <!-- Stats Grid -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <!-- Stat Card 1 -->
+        <div class="bg-white dark:bg-surface-dark p-6 rounded-lg border border-slate-200 dark:border-white/5 shadow-sm hover:shadow-md transition-shadow">
+            <div class="flex items-start justify-between mb-4">
+                <div class="p-3 rounded-full bg-blue-100 dark:bg-blue-500/10 text-blue-600 dark:text-blue-400">
+                    <span class="material-symbols-outlined filled">local_hospital</span>
+                </div>
+            </div>
+            <h3 class="text-slate-500 dark:text-slate-400 text-sm font-medium mb-1">Active Hospitals</h3>
+            <p class="text-3xl font-bold text-slate-900 dark:text-white">@Model.ActiveHospitals.ToString("N0")</p>
+        </div>
+        <!-- Stat Card 2 -->
+        <div class="bg-white dark:bg-surface-dark p-6 rounded-lg border border-slate-200 dark:border-white/5 shadow-sm hover:shadow-md transition-shadow">
+            <div class="flex items-start justify-between mb-4">
+                <div class="p-3 rounded-full bg-primary/20 text-green-700 dark:text-primary">
+                    <span class="material-symbols-outlined filled">bed</span>
+                </div>
+            </div>
+            <h3 class="text-slate-500 dark:text-slate-400 text-sm font-medium mb-1">Bed Availability</h3>
+            <p class="text-3xl font-bold text-slate-900 dark:text-white">@Model.BedAvailability.ToString("N0") / @Model.TotalCapacity.ToString("N0")</p>
+        </div>
+    </div>
+
+    <!-- Main Dashboard Sections -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <!-- Chart Section -->
+        <div class="lg:col-span-2 flex flex-col gap-6">
+            <div class="bg-white dark:bg-surface-dark rounded-lg p-6 border border-slate-200 dark:border-white/5 shadow-sm">
+                <div class="flex items-center justify-between mb-6">
+                    <h3 class="text-lg font-bold text-slate-900 dark:text-white">Hospital Occupancy Trends (Last 7 Days)</h3>
+                </div>
+                <!-- Chart Representation -->
+                <div class="w-full h-64 flex items-end justify-between gap-2 px-2">
+                    @for(int i=0; i < Model.OccupancyTrend.Count; i++)
+                    {
+                        var val = Model.OccupancyTrend[i];
+                        var height = val + "%";
+                        var isLast = i == Model.OccupancyTrend.Count - 1;
+                        var barColor = isLast ? "bg-primary/80 group-hover:bg-primary shadow-[0_0_15px_rgba(56,224,123,0.3)]" : "bg-primary/40 group-hover:bg-primary/60";
+
+                        <div class="w-full bg-slate-100 dark:bg-white/5 rounded-t-sm relative group h-full">
+                             <div class="absolute bottom-0 w-full @barColor transition-colors rounded-t-sm" style="height: @height"></div>
+                        </div>
+                    }
+                </div>
+                <div class="flex justify-between text-xs text-slate-400 mt-4 px-2 font-mono">
+                    <span>Day 1</span>
+                    <span>Day 2</span>
+                    <span>Day 3</span>
+                    <span>Day 4</span>
+                    <span>Day 5</span>
+                    <span>Day 6</span>
+                    <span class="text-primary font-bold">Today</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Column: Map & Quick Actions -->
+        <div class="flex flex-col gap-6">
+
+            <!-- Department Status -->
+            <div class="bg-white dark:bg-surface-dark rounded-lg p-6 border border-slate-200 dark:border-white/5 shadow-sm flex-1">
+                <h3 class="text-lg font-bold text-slate-900 dark:text-white mb-4">Department Load</h3>
+                <div class="space-y-4">
+                    <div>
+                        <div class="flex justify-between text-sm mb-1">
+                            <span class="text-slate-500 dark:text-slate-400">Emergency</span>
+                            <span class="text-slate-900 dark:text-white font-bold">@Math.Round(Model.EmergencyLoad)%</span>
+                        </div>
+                        <div class="h-2 w-full bg-slate-100 dark:bg-white/10 rounded-full overflow-hidden">
+                            <div class="h-full bg-red-500 rounded-full" style="width: @Math.Round(Model.EmergencyLoad)%"></div>
+                        </div>
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-sm mb-1">
+                            <span class="text-slate-500 dark:text-slate-400">Surgery</span>
+                            <span class="text-slate-900 dark:text-white font-bold">@Math.Round(Model.SurgeryLoad)%</span>
+                        </div>
+                        <div class="h-2 w-full bg-slate-100 dark:bg-white/10 rounded-full overflow-hidden">
+                            <div class="h-full bg-primary rounded-full" style="width: @Math.Round(Model.SurgeryLoad)%"></div>
+                        </div>
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-sm mb-1">
+                            <span class="text-slate-500 dark:text-slate-400">Pediatrics</span>
+                            <span class="text-slate-900 dark:text-white font-bold">@Math.Round(Model.PediatricsLoad)%</span>
+                        </div>
+                        <div class="h-2 w-full bg-slate-100 dark:bg-white/10 rounded-full overflow-hidden">
+                            <div class="h-full bg-yellow-400 rounded-full" style="width: @Math.Round(Model.PediatricsLoad)%"></div>
+                        </div>
+                    </div>
+                </div>
+                <!-- Removed view details button to simplify -->
+            </div>
+        </div>
+    </div>
+</div>

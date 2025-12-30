@@ -1,0 +1,343 @@
+@model medmaptr_admin.ViewModels.Occupancy.OccupancyIndexViewModel
+
+@{
+    ViewData["Title"] = "Occupancy Management";
+}
+
+<div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
+    <div>
+        <p class="mt-1 text-sm text-text-secondary dark:text-gray-400">Real-time bed capacity monitoring and updates across all departments.</p>
+    </div>
+    <div class="flex items-center gap-3">
+        <span class="text-xs font-medium text-text-secondary bg-primary/5 px-3 py-1 rounded-full border border-primary/10">
+            <span class="inline-block w-2 h-2 rounded-full bg-green-500 mr-2 animate-pulse"></span>
+            Live System Status
+        </span>
+    </div>
+</div>
+
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 gap-4 mb-8">
+    <div class="group flex flex-col justify-between p-5 bg-white dark:bg-[#1a2e2c] rounded-xl border border-[#cdeae6] dark:border-[#2a3e3c] shadow-sm hover:shadow-md transition-all">
+        <div class="flex items-start justify-between">
+            <div>
+                <p class="text-sm font-medium text-text-secondary dark:text-slate-400">System Occupancy</p>
+                <h3 class="mt-2 text-3xl font-bold text-text-main dark:text-white tracking-tight">@Model.SystemOccupancyPercent%</h3>
+            </div>
+            <div class="p-2 bg-yellow-50 dark:bg-yellow-900/20 text-yellow-600 dark:text-yellow-400 rounded-lg">
+                <span class="material-symbols-outlined">analytics</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="group flex flex-col justify-between p-5 bg-white dark:bg-[#1a2e2c] rounded-xl border border-[#cdeae6] dark:border-[#2a3e3c] shadow-sm hover:shadow-md transition-all">
+        <div class="flex items-start justify-between">
+            <div>
+                <p class="text-sm font-medium text-text-secondary dark:text-slate-400">Critical Departments</p>
+                <h3 class="mt-2 text-3xl font-bold text-text-main dark:text-white tracking-tight">@Model.CriticalCount</h3>
+            </div>
+            <div class="p-2 bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 rounded-lg">
+                <span class="material-symbols-outlined">warning</span>
+            </div>
+        </div>
+    </div>
+
+
+</div>
+
+<div class="flex flex-col gap-8 mb-8">
+    @if (!Model.Hospitals.Any())
+    {
+        <div class="flex flex-col items-center justify-center p-12 bg-white dark:bg-[#1a2e2c] border border-[#cdeae6] dark:border-[#2a3e3c] rounded-xl border-dashed">
+            <span class="material-symbols-outlined text-4xl text-slate-300 dark:text-slate-600 mb-2">domain_disabled</span>
+            <p class="text-text-secondary">No hospitals found to display.</p>
+        </div>
+    }
+    else
+    {
+        foreach (var hospital in Model.Hospitals)
+        {
+            <div class="bg-white dark:bg-[#1a2e2c] rounded-xl border border-[#cdeae6] dark:border-[#2a3e3c] overflow-hidden shadow-sm">
+                <!-- Hospital Header -->
+                <div class="bg-[#f8fcfb] dark:bg-[#203633] px-6 py-4 flex items-center justify-between border-b border-[#cdeae6] dark:border-[#2a3e3c]">
+                    <div class="flex items-center gap-3">
+                         <div class="h-10 w-10 flex items-center justify-center rounded-full bg-white dark:bg-surface-dark shadow-sm text-primary">
+                             <span class="material-symbols-outlined">local_hospital</span>
+                         </div>
+                         <div>
+                             <h3 class="text-lg font-bold text-text-main dark:text-white leading-tight">@hospital.HospitalName</h3>
+                             <p class="text-xs text-text-secondary">Avg. Occupancy: <span class="font-bold text-primary">@hospital.AverageOccupancy%</span></p>
+                         </div>
+                    </div>
+                    <div class="flex items-center gap-2">
+                         <!-- Potential Hospital-level actions here -->
+                    </div>
+                </div>
+
+                <!-- Departments Table -->
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-50/50 dark:bg-white/5 border-b border-[#cdeae6] dark:border-[#2a3e3c]">
+                                <th class="py-3 px-6 text-xs font-semibold uppercase tracking-wider text-text-secondary">Sub-Department</th>
+
+                                <th class="py-3 px-6 text-xs font-semibold uppercase tracking-wider text-text-secondary w-[240px]">Occupancy Rate</th>
+                                <th class="py-3 px-6 text-xs font-semibold uppercase tracking-wider text-text-secondary text-right">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-[#cdeae6] dark:divide-[#2a3e3c]">
+                            @if (!hospital.Departments.Any())
+                            {
+                                <tr>
+                                    <td colspan="4" class="py-6 px-6 text-center text-text-secondary text-sm italic">
+                                        No departments have reported occupancy data yet.
+                                    </td>
+                                </tr>
+                            }
+                            else
+                            {
+                                foreach (var r in hospital.Departments)
+                                {
+                                     var barClass = r.StatusColorClass switch
+                                    {
+                                        "red" => "bg-red-500",
+                                        "amber" => "bg-yellow-400",
+                                        _ => "bg-primary"
+                                    };
+
+                                    var badgeClass = r.StatusColorClass switch
+                                    {
+                                        "red" => "bg-red-500/10 text-red-400 ring-red-600/10",
+                                        "amber" => "bg-yellow-500/10 text-yellow-400 ring-yellow-600/20",
+                                        _ => "bg-emerald-500/10 text-emerald-400 ring-emerald-600/20"
+                                    };
+
+                                    <tr class="group hover:bg-[#f8fcfb] dark:hover:bg-[#203633] transition-colors">
+                                        <td class="py-3 px-6">
+                                            <span class="font-medium text-text-main dark:text-white text-sm">@r.SubDepartmentName</span>
+                                        </td>
+
+                                        <td class="py-3 px-6">
+                                            <div class="flex items-center gap-3">
+                                                <div class="flex-1 h-2 bg-gray-100 dark:bg-gray-700 rounded-full overflow-hidden">
+                                                    <div class="h-full @barClass rounded-full" style="width: @r.OccupancyPercent%"></div>
+                                                </div>
+                                                <span class="inline-flex items-center rounded-md px-2 py-1 text-xs font-medium ring-1 ring-inset @badgeClass">@r.OccupancyPercent%</span>
+                                            </div>
+                                        </td>
+                                        <td class="py-3 px-6 text-right">
+                                            <button type="button" onclick="openModal(@r.HospitalId, @r.SubDepartmentId, @r.OccupancyPercent)" class="inline-flex items-center justify-center gap-1.5 text-xs font-medium text-primary hover:bg-primary/10 px-3 py-1.5 rounded-md transition-colors border border-transparent hover:border-primary/20">
+                                                <span class="material-symbols-outlined text-[16px]">edit_square</span>
+                                                Update
+                                            </button>
+                                        </td>
+                                    </tr>
+                                }
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        }
+    }
+</div>
+    
+    <!-- Pagination Footer -->
+    <div class="flex flex-col md:flex-row items-center justify-between gap-4 px-6 py-4 bg-gray-50 dark:bg-[#203633] border-t border-[#cdeae6] dark:border-[#2a3e3c]">
+         <p class="text-xs text-text-secondary font-medium">
+             Showing page <span class="font-bold text-text-main dark:text-white">@Model.PageNumber</span> of <span class="font-bold text-text-main dark:text-white">@Model.TotalPages</span>
+         </p>
+         <div class="flex items-center gap-2">
+             <a asp-action="Index"
+                asp-route-page="@(Model.PageNumber - 1)"
+                class="flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors @(Model.HasPreviousPage ? "bg-white dark:bg-surface-dark border border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-800 text-text-main dark:text-white shadow-sm" : "bg-transparent text-text-secondary cursor-not-allowed opacity-50 pointer-events-none")">
+                 <span class="material-symbols-outlined" style="font-size: 16px;">chevron_left</span>
+                 Previous
+             </a>
+             <a asp-action="Index"
+                asp-route-page="@(Model.PageNumber + 1)"
+                class="flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors @(Model.HasNextPage ? "bg-white dark:bg-surface-dark border border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-800 text-text-main dark:text-white shadow-sm" : "bg-transparent text-text-secondary cursor-not-allowed opacity-50 pointer-events-none")">
+                 Next
+                 <span class="material-symbols-outlined" style="font-size: 16px;">chevron_right</span>
+             </a>
+         </div>
+    </div>
+</div>
+
+
+<!-- MODAL OVERLAY -->
+<div id="occupancyModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4">
+    <!-- Backdrop -->
+    <div class="absolute inset-0 bg-slate-900/40 backdrop-blur-sm transition-opacity" onclick="closeModal()"></div>
+    <!-- Modal Container -->
+    <div class="relative w-full max-w-[560px] transform overflow-hidden rounded-2xl bg-surface-light shadow-2xl transition-all animate-fade-in-up dark:bg-surface-dark dark:border dark:border-slate-700">
+        <!-- Header -->
+        <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-700 px-6 py-5">
+            <div>
+                <h3 class="text-xl font-bold leading-tight text-slate-900 dark:text-white">Update Occupancy</h3>
+                <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Adjust the current patient volume for this department.</p>
+            </div>
+            <button onclick="closeModal()" class="flex h-8 w-8 items-center justify-center rounded-full text-slate-400 hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-700 dark:hover:text-slate-200 transition-colors">
+                <span class="material-symbols-outlined">close</span>
+            </button>
+        </div>
+        <!-- Body -->
+        <div class="p-8 space-y-6">
+            <!-- Current Status Indicator -->
+            <div class="flex items-center justify-between rounded-lg bg-primary/5 p-4 border border-primary/10">
+                <div class="flex items-center gap-3">
+                    <div class="flex h-10 w-10 items-center justify-center rounded-full bg-white text-primary shadow-sm dark:bg-surface-dark">
+                        <span class="material-symbols-outlined">analytics</span>
+                    </div>
+                    <div class="flex flex-col">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Current Occupancy</span>
+                        <span id="current-rate-text" class="font-semibold text-primary">0%</span>
+                    </div>
+                </div>
+                <div class="text-right text-xs text-slate-500 dark:text-slate-400">
+                    Update occupancy based on total beds and occupied beds.
+                </div>
+            </div>
+
+            <div class="grid gap-6 sm:grid-cols-2">
+                <div class="flex flex-col gap-2">
+                    <label class="text-sm font-semibold text-slate-700 dark:text-slate-200" for="total-beds-input">
+                        Total Beds
+                    </label>
+                    <input id="total-beds-input" type="number" min="0" class="w-full rounded-lg border border-slate-300 bg-white px-4 py-3 text-slate-900 focus:border-primary focus:ring-2 focus:ring-primary/20 dark:bg-slate-800 dark:border-slate-600 dark:text-white" placeholder="e.g. 40" oninput="updateCalculatedRate()" />
+                </div>
+                <div class="flex flex-col gap-2">
+                    <label class="text-sm font-semibold text-slate-700 dark:text-slate-200" for="occupied-beds-input">
+                        Occupied Beds
+                    </label>
+                    <input id="occupied-beds-input" type="number" min="0" class="w-full rounded-lg border border-slate-300 bg-white px-4 py-3 text-slate-900 focus:border-primary focus:ring-2 focus:ring-primary/20 dark:bg-slate-800 dark:border-slate-600 dark:text-white" placeholder="e.g. 28" oninput="updateCalculatedRate()" />
+                </div>
+            </div>
+
+            <div class="flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 dark:border-slate-700 dark:bg-slate-800">
+                <div class="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-300">
+                    <span class="material-symbols-outlined text-[18px] text-primary">percent</span>
+                    <span>Calculated Occupancy</span>
+                </div>
+                <span id="calculated-rate" class="text-xl font-bold text-primary">0%</span>
+            </div>
+        </div>
+        <!-- Footer / Actions -->
+        <div class="flex items-center justify-end gap-3 bg-slate-50 px-6 py-4 border-t border-slate-100 dark:bg-surface-dark dark:border-slate-700">
+            <button onclick="closeModal()" class="rounded-lg px-4 py-2.5 text-sm font-semibold text-primary hover:bg-primary/10 transition-colors focus:outline-none focus:ring-2 focus:ring-primary/20">
+                Cancel
+            </button>
+            <button onclick="saveOccupancy()" class="flex items-center gap-2 rounded-lg bg-primary px-6 py-2.5 text-sm font-semibold text-white shadow-md hover:bg-primary-dark hover:shadow-lg focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 transition-all">
+                <span class="material-symbols-outlined text-[18px]">check</span>
+                Save Update
+            </button>
+        </div>
+    </div>
+</div>
+
+<style>
+    /* Custom range slider styling for cross-browser consistency */
+    input[type=range] {
+        -webkit-appearance: none;
+        background: transparent;
+    }
+
+    input[type=range]::-webkit-slider-thumb {
+        -webkit-appearance: none;
+        height: 24px;
+        width: 24px;
+        border-radius: 50%;
+        background: #006b5f;
+        cursor: pointer;
+        margin-top: -10px;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        border: 2px solid #ffffff;
+        transition: transform 0.1s ease;
+    }
+
+    input[type=range]::-webkit-slider-thumb:hover {
+        transform: scale(1.1);
+    }
+</style>
+
+<script>
+    let selectedHospitalId = 0;
+    let selectedSubDeptId = 0;
+    let currentPercent = 0;
+
+    function openModal(hId, sId, occupancyPercent) {
+        selectedHospitalId = hId;
+        selectedSubDeptId = sId;
+        currentPercent = Math.max(0, Math.min(100, Math.round(occupancyPercent || 0)));
+
+        document.getElementById('current-rate-text').innerText = currentPercent + '%';
+        document.getElementById('total-beds-input').value = '';
+        document.getElementById('occupied-beds-input').value = '';
+        updateCalculatedRate();
+
+        document.getElementById('occupancyModal').classList.remove('hidden');
+    }
+
+    function closeModal() {
+        document.getElementById('occupancyModal').classList.add('hidden');
+    }
+
+    function updateCalculatedRate() {
+        let total = parseInt(document.getElementById('total-beds-input').value);
+        let occupied = parseInt(document.getElementById('occupied-beds-input').value);
+
+        if (isNaN(total) || total < 0) total = 0;
+        if (isNaN(occupied) || occupied < 0) occupied = 0;
+        if (occupied > total) occupied = total;
+
+        document.getElementById('total-beds-input').value = total || '';
+        document.getElementById('occupied-beds-input').value = occupied || '';
+
+        const percent = total > 0 ? Math.round((occupied / total) * 100) : currentPercent;
+        document.getElementById('calculated-rate').innerText = percent + '%';
+    }
+
+    async function saveOccupancy() {
+        const total = parseInt(document.getElementById('total-beds-input').value);
+        const occupied = parseInt(document.getElementById('occupied-beds-input').value);
+
+        if (isNaN(total) || total <= 0) {
+            alert('Total beds must be greater than zero.');
+            return;
+        }
+
+        if (isNaN(occupied) || occupied < 0) {
+            alert('Occupied beds must be zero or more.');
+            return;
+        }
+
+        if (occupied > total) {
+            alert('Occupied beds cannot exceed total beds.');
+            return;
+        }
+
+        const payload = {
+            hospitalId: selectedHospitalId,
+            subDepartmentId: selectedSubDeptId,
+            totalBeds: total,
+            occupiedBeds: occupied
+        };
+
+        try {
+            const response = await fetch('/Occupancy/Update', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+
+            if (response.ok) {
+                closeModal();
+                location.reload();
+            } else {
+                alert('Failed to update occupancy.');
+            }
+        } catch (err) {
+            console.error(err);
+            alert('Unexpected error updating occupancy.');
+        }
+    }
+</script>

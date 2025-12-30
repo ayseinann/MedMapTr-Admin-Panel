@@ -1,0 +1,430 @@
+@model medmaptr_admin.ViewModels.Departments.DepartmentsIndexViewModel
+
+@{
+    ViewData["Title"] = "Departments";
+}
+
+
+<style>
+    .dept-transition {
+        display: grid;
+        grid-template-rows: 1fr;
+        transition: grid-template-rows 0.3s ease-out;
+    }
+    .dept-transition.collapsed {
+        grid-template-rows: 0fr;
+    }
+    .dept-transition > div {
+        overflow: hidden;
+    }
+    .chevron-rotate {
+        transition: transform 0.3s ease-in-out;
+    }
+    .chevron-rotate.collapsed {
+        transform: rotate(-180deg);
+    }
+    /* Themed select to match dark surface */
+    .theme-select {
+        background-color: #f8fcfb;
+        border: 1px solid #d7e3df;
+        color: #0f172a;
+        box-shadow: 0 0 0 1px #d7e3df inset;
+    }
+    .theme-select:focus {
+        border-color: #0d9a8a;
+        box-shadow: 0 0 0 2px rgba(13, 154, 138, 0.25);
+    }
+    .theme-select option {
+        background-color: #f8fcfb;
+        color: #0f172a;
+    }
+    .dark .theme-select {
+        background-color: #0f1d1a;
+        border: 1px solid #1f3b39;
+        color: #e2f2ec;
+        box-shadow: 0 0 0 1px #1f3b39 inset;
+    }
+    .dark .theme-select:focus {
+        border-color: #2fa189;
+        box-shadow: 0 0 0 2px rgba(47, 161, 137, 0.3);
+    }
+    .dark .theme-select option {
+        background-color: #0f1d1a;
+        color: #e2f2ec;
+    }
+</style>
+
+<div class="max-w-5xl mx-auto flex flex-col gap-8 pb-12">
+    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div class="flex flex-col gap-1">
+            <h2 class="text-3xl font-bold text-slate-900 dark:text-white tracking-tight">Department Hierarchy</h2>
+            <p class="text-slate-500 dark:text-slate-400 text-base">Manage the hospital's main departments and specialized sub-units.</p>
+        </div>
+        <button type="button" onclick="openModal()" class="flex items-center gap-2 bg-primary hover:bg-[#005a50] text-white px-5 py-2.5 rounded-lg shadow-sm hover:shadow transition-all font-medium text-sm whitespace-nowrap">
+            <span class="material-symbols-outlined" style="font-size: 20px;">add</span>
+            Add Main Department
+        </button>
+    </div>
+
+    <div class="bg-surface-light dark:bg-surface-dark p-1 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700">
+        <form method="get" asp-action="Index" class="relative flex items-center w-full">
+            <span class="absolute left-4 text-slate-400 dark:text-slate-500 material-symbols-outlined">search</span>
+            <input asp-for="SearchTerm" class="w-full h-12 pl-12 pr-4 rounded-lg bg-transparent border-none text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:ring-0 text-base" placeholder="Search departments, units..." type="text" />
+            <div class="hidden sm:flex items-center gap-2 pr-2">
+                <button type="button" class="p-2 text-slate-400 hover:text-primary dark:text-slate-500 dark:hover:text-white transition-colors">
+                    <span class="material-symbols-outlined">filter_list</span>
+                </button>
+                <button type="button" class="p-2 text-slate-400 hover:text-primary dark:text-slate-500 dark:hover:text-white transition-colors">
+                    <span class="material-symbols-outlined">sort</span>
+                </button>
+                <button type="submit" class="hidden"></button>
+            </div>
+        </form>
+    </div>
+
+    <div class="flex flex-col gap-4">
+        @foreach (var item in Model.Departments)
+        {
+            var hasSubs = item.SubDepartments.Any();
+
+            <div class="bg-surface-light dark:bg-surface-dark border border-slate-200 dark:border-slate-700 rounded-lg shadow-sm overflow-hidden group/card">
+                <div class="flex items-center justify-between p-4 cursor-pointer bg-white dark:bg-surface-dark hover:bg-slate-50 dark:hover:bg-white/5 transition-colors border-b border-slate-100 dark:border-slate-700" onclick="toggleDepartment(@item.Department.Id)">
+                    <div class="flex items-center gap-4">
+                        <div class="p-1 text-slate-300 hover:text-slate-500 dark:text-slate-600 dark:hover:text-slate-400">
+                            <span class="material-symbols-outlined">grid_view</span>
+                        </div>
+                        <div class="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4">
+                            <h3 class="text-lg font-semibold text-slate-900 dark:text-white">@item.Department.Name</h3>
+                            @if (hasSubs)
+                            {
+                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-primary/10 text-primary dark:bg-primary/20 dark:text-primary">
+                                    @item.SubDepartments.Count Sub-units
+                                </span>
+                            }
+                            else
+                            {
+                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-50 text-amber-700 border border-amber-100 dark:bg-amber-900/30 dark:text-amber-400 dark:border-amber-900/50">
+                                    Empty
+                                </span>
+                            }
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <div class="flex items-center opacity-0 group-hover/card:opacity-100 transition-opacity mr-2" onclick="event.stopPropagation()">
+                            <button type="button" class="p-2 text-slate-400 hover:text-primary transition-colors" title="Edit" onclick="openModal(null, @item.Department.Id, '@item.Department.Name', '', false)">
+                                <span class="material-symbols-outlined" style="font-size: 20px;">edit</span>
+                            </button>
+                            <button type="button" class="p-2 text-slate-400 hover:text-red-500 transition-colors" title="Delete" onclick="deleteDepartment(@item.Department.Id, false)">
+                                <span class="material-symbols-outlined" style="font-size: 20px;">delete</span>
+                            </button>
+                        </div>
+                        <button type="button" class="size-8 flex items-center justify-center rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 transition-colors">
+                            <span id="chevron-@item.Department.Id" class="material-symbols-outlined chevron-rotate collapsed">expand_less</span>
+                        </button>
+                    </div>
+                </div>
+
+                @if (hasSubs)
+                {
+                    <div id="sub-dept-@item.Department.Id" class="dept-transition collapsed">
+                        <div class="bg-slate-50 dark:bg-[#132826] px-4 pl-12 sm:pl-16">
+                            <div class="py-2">
+                                <ul class="flex flex-col">
+                                    @foreach (var sub in item.SubDepartments)
+                                    {
+                                        <li class="flex items-center justify-between py-3 border-b border-slate-200/50 dark:border-slate-700/50 last:border-0 group/sub">
+                                            <div class="flex items-center gap-3">
+                                                <div class="size-1.5 rounded-full bg-slate-300 dark:bg-slate-600"></div>
+                                                <span class="text-sm font-medium text-slate-700 dark:text-slate-200">@sub.Name</span>
+                                            </div>
+                                            <div class="flex items-center gap-1 opacity-0 group-hover/sub:opacity-100 transition-opacity">
+                                                <button type="button" class="p-1.5 rounded-md hover:bg-white dark:hover:bg-white/10 text-slate-400 hover:text-primary transition-colors" onclick="openModal(@item.Department.Id, @sub.Id, '@sub.Name', '', true)">
+                                                    <span class="material-symbols-outlined" style="font-size: 18px;">edit</span>
+                                                </button>
+                                                <button type="button" class="p-1.5 rounded-md hover:bg-white dark:hover:bg-white/10 text-slate-400 hover:text-red-500 transition-colors" onclick="deleteDepartment(@sub.Id, true)">
+                                                    <span class="material-symbols-outlined" style="font-size: 18px;">close</span>
+                                                </button>
+                                            </div>
+                                        </li>
+                                    }
+                                </ul>
+                                <div class="pt-2 pb-3">
+                                    <button type="button" onclick="openModal(@item.Department.Id)" class="flex items-center gap-2 text-sm font-semibold text-primary hover:text-[#005a50] dark:text-[#4db6ac] dark:hover:text-[#80cbc4] transition-colors px-2 py-1.5 rounded-md hover:bg-primary/5 dark:hover:bg-primary/10">
+                                        <span class="material-symbols-outlined" style="font-size: 18px;">add_circle</span>
+                                        Add Sub-Department
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+
+        @if (!Model.Departments.Any())
+        {
+            <div class="flex flex-col items-center justify-center py-12 border-2 border-dashed border-slate-200 dark:border-slate-700 rounded-lg bg-transparent">
+                <div class="bg-slate-50 dark:bg-slate-800 p-4 rounded-full mb-3">
+                    <span class="material-symbols-outlined text-slate-400 dark:text-slate-500" style="font-size: 32px;">domain_add</span>
+                </div>
+                <p class="text-slate-500 dark:text-slate-400 font-medium">No departments found</p>
+                <button type="button" onclick="openModal()" class="mt-4 text-sm font-semibold text-primary hover:text-primary/80">
+                    Create new department
+                </button>
+            </div>
+        }
+    </div>
+</div>
+
+
+<!-- ADD DEPARTMENT MODAL -->
+<div id="addDeptModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4">
+    <!-- Backdrop -->
+    <div class="fixed inset-0 bg-black/40 backdrop-blur-sm z-40 transition-opacity duration-300" onclick="closeModal()"></div>
+    <!-- Modal Container -->
+    <div class="animate-enter relative z-50 w-full max-w-[640px] flex flex-col bg-white dark:bg-surface-dark rounded-2xl shadow-modal overflow-hidden border border-border-light dark:border-border-dark">
+        <!-- Modal Header -->
+        <div class="flex items-center justify-between px-8 py-6 border-b border-border-light/50 dark:border-border-dark/50 bg-white/50 dark:bg-surface-dark/50">
+            <div class="flex flex-col">
+                <h2 class="text-2xl font-bold tracking-tight text-text-main dark:text-white" id="modalTitle">Add Department</h2>
+                <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">Create a new medical unit in the system.</p>
+            </div>
+            <button onclick="closeModal()" class="group p-2 rounded-full hover:bg-gray-100 dark:hover:bg-white/5 transition-colors focus:outline-none focus:ring-2 focus:ring-primary/50">
+                <span class="material-symbols-outlined text-gray-500 dark:text-gray-400 group-hover:text-primary transition-colors">close</span>
+            </button>
+        </div>
+        <!-- Modal Body (Form Fields) -->
+        <div class="flex flex-col gap-6 px-8 py-6 overflow-y-auto max-h-[calc(100vh-200px)]">
+            <input type="hidden" id="editId" value="" />
+            <input type="hidden" id="isSubEdit" value="false" />
+            <input type="hidden" id="parentDeptId" value="" />
+            
+            <!-- Department Name Field -->
+            <div class="flex flex-col gap-2">
+                <label class="text-sm font-medium text-text-main dark:text-gray-200" for="dept-name">Department Name</label>
+                <div class="relative group">
+                    <span class="absolute left-4 top-1/2 -translate-y-1/2 text-text-muted pointer-events-none group-focus-within:text-primary transition-colors">
+                        <span class="material-symbols-outlined text-[20px]">local_hospital</span>
+                    </span>
+                    <input class="form-input w-full rounded-xl border border-border-light dark:border-border-dark bg-[#f8fcfb] dark:bg-black/20 text-text-main dark:text-white h-12 pl-12 pr-4 focus:ring-2 focus:ring-primary/20 focus:border-primary placeholder:text-text-muted/60 transition-all shadow-sm" id="dept-name" placeholder="e.g., Cardiology" type="text" />
+                </div>
+            </div>
+            <!-- Parent Department Select -->
+            <div class="flex flex-col gap-2" id="parentDeptContainer">
+                <label class="text-sm font-medium text-text-main dark:text-gray-200 flex justify-between" for="parent-dept">
+                    Parent Department
+                    <span class="text-xs font-normal text-text-muted">Optional</span>
+                </label>
+                <div class="relative group">
+                    <span class="absolute left-4 top-1/2 -translate-y-1/2 text-text-muted pointer-events-none group-focus-within:text-primary transition-colors">
+                        <span class="material-symbols-outlined text-[20px]">account_tree</span>
+                    </span>
+                    <span class="absolute right-4 top-1/2 -translate-y-1/2 text-text-muted pointer-events-none">
+                        <span class="material-symbols-outlined text-[24px]">arrow_drop_down</span>
+                    </span>
+                    <select class="form-select theme-select w-full rounded-xl border border-border-light dark:border-border-dark bg-[#f8fcfb] dark:bg-black/20 text-text-main dark:text-white h-12 pl-12 pr-10 appearance-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all shadow-sm cursor-pointer" id="parent-dept">
+                        <option class="text-gray-500" value="">Select main unit...</option>
+                        @foreach (var d in Model.Departments)
+                        {
+                             <option value="@d.Department.Id">@d.Department.Name</option>
+                        }
+                    </select>
+                </div>
+            </div>
+            <!-- Description Textarea -->
+            <div class="flex flex-col gap-2">
+                <label class="text-sm font-medium text-text-main dark:text-gray-200" for="description">Description</label>
+                <textarea class="form-textarea w-full rounded-xl border border-border-light dark:border-border-dark bg-[#f8fcfb] dark:bg-black/20 text-text-main dark:text-white min-h-[120px] p-4 resize-y focus:ring-2 focus:ring-primary/20 focus:border-primary placeholder:text-text-muted/60 transition-all shadow-sm text-base leading-relaxed" id="description" placeholder="Briefly describe the medical services and scope of this department..."></textarea>
+            </div>
+            <!-- Divider -->
+            <div class="h-px w-full bg-border-light dark:bg-border-dark"></div>
+            <!-- Active Status Toggle -->
+            <div class="flex items-center justify-between p-1">
+                <div class="flex flex-col">
+                    <span class="text-base font-medium text-text-main dark:text-gray-200">Active Status</span>
+                    <span class="text-xs text-text-muted">Visible to patients and staff</span>
+                </div>
+                <label class="relative inline-flex items-center cursor-pointer group">
+                    <input checked="" class="sr-only peer" type="checkbox" />
+                    <div class="w-14 h-8 bg-gray-200 peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-primary/30 dark:peer-focus:ring-primary/30 rounded-full peer dark:bg-gray-700 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-7 after:w-7 after:transition-all after:shadow-sm dark:border-gray-600 peer-checked:bg-primary"></div>
+                </label>
+            </div>
+        </div>
+        <!-- Modal Footer -->
+        <div class="flex items-center justify-end gap-3 px-8 py-5 bg-gray-50/50 dark:bg-black/20 border-t border-border-light dark:border-border-dark">
+            <button onclick="closeModal()" class="px-6 py-2.5 rounded-lg text-sm font-medium text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-white/5 transition-colors focus:outline-none focus:ring-2 focus:ring-gray-300">
+                Cancel
+            </button>
+            <button onclick="saveDepartment()" class="flex items-center gap-2 px-6 py-2.5 rounded-lg text-sm font-medium text-white bg-primary hover:bg-primary-hover shadow-lg shadow-primary/20 transition-all focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 dark:focus:ring-offset-surface-dark">
+                <span class="material-symbols-outlined text-[18px]">check</span>
+                Save Department
+            </button>
+        </div>
+    </div>
+</div>
+
+<script>
+    function toggleDepartment(id) {
+        const content = document.getElementById(`sub-dept-${id}`);
+        const chevron = document.getElementById(`chevron-${id}`);
+        
+        if (content) {
+            content.classList.toggle('collapsed');
+        }
+        if (chevron) {
+            chevron.classList.toggle('collapsed');
+        }
+    }
+
+    function openModal(parentId = null, editId = null, name = '', description = '', isSub = false) {
+        const modal = document.getElementById('addDeptModal');
+        modal.classList.remove('hidden');
+        
+        const title = document.getElementById('modalTitle');
+        const parentSelectCtrl = document.getElementById('parent-dept');
+        const nameInput = document.getElementById('dept-name');
+        const descInput = document.getElementById('description');
+        const editIdInput = document.getElementById('editId');
+        const isSubInput = document.getElementById('isSubEdit');
+        
+        // Reset or Set values
+        nameInput.value = name || '';
+        descInput.value = description || '';
+        editIdInput.value = editId || '';
+        isSubInput.value = isSub ? 'true' : 'false';
+
+        if (editId) {
+            title.innerText = isSub ? "Edit Sub-Department" : "Edit Department";
+            parentSelectCtrl.value = parentId || "";
+            // Disable parent change in edit mode for simplicity usually
+             if(isSub) parentSelectCtrl.value = parentId;
+        } else if (parentId) {
+            title.innerText = "Add Sub-Department";
+            parentSelectCtrl.value = parentId;
+        } else {
+            title.innerText = "Add Department";
+            parentSelectCtrl.value = "";
+        }
+    }
+
+    function closeModal() {
+        const modal = document.getElementById('addDeptModal');
+        modal.classList.add('hidden');
+    }
+
+    async function saveDepartment() {
+        const name = document.getElementById('dept-name').value;
+        const parent = document.getElementById('parent-dept').value;
+        const description = document.getElementById('description').value;
+        const editId = document.getElementById('editId').value;
+        const isSubStart = document.getElementById('isSubEdit').value === 'true';
+
+        if (!name) { 
+            Swal.fire({
+                icon: 'warning',
+                title: 'Missing Information',
+                text: 'Please enter a department name.',
+            });
+            return; 
+        }
+
+        // Determine Action
+        let url = '/Departments/Create';
+        let method = 'POST';
+        
+        const payload = {
+            Name: name,
+            Description: description,
+            ParentId: parent ? parseInt(parent) : null,
+            IsActive: true
+        };
+
+        if (editId) {
+            if (isSubStart) {
+                url = `/Departments/UpdateSub?id=${editId}`;
+                payload.MainDepartmentId = parent ? parseInt(parent) : 0;
+            } else {
+                url = `/Departments/Update?id=${editId}`;
+            }
+        }
+
+        try {
+            const response = await fetch(url, {
+                method: method,
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+
+            if (response.ok) {
+                closeModal();
+                Swal.fire({
+                    icon: 'success',
+                    title: 'Saved!',
+                    text: 'Department has been saved successfully.',
+                    timer: 1500,
+                    showConfirmButton: false
+                }).then(() => {
+                    window.location.reload();
+                });
+            } else {
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Oops...',
+                    text: 'Failed to save department!',
+                });
+            }
+        } catch(e) {
+            console.error(e);
+            Swal.fire({
+                icon: 'error',
+                title: 'Error',
+                text: 'An unexpected error occurred.',
+            });
+        }
+    }
+
+    async function deleteDepartment(id, isSub) {
+        const result = await Swal.fire({
+            title: 'Are you sure?',
+            text: "You won't be able to revert this!",
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#00695C',
+            cancelButtonColor: '#d33',
+            confirmButtonText: 'Yes, delete it!'
+        });
+
+        if (result.isConfirmed) {
+            const url = isSub ? `/Departments/DeleteSub?id=${id}` : `/Departments/Delete?id=${id}`;
+
+            try {
+                const response = await fetch(url, {
+                    method: 'DELETE'
+                });
+
+                if (response.ok) {
+                    Swal.fire(
+                        'Deleted!',
+                        'Department has been deleted.',
+                        'success'
+                    ).then(() => {
+                        window.location.reload();
+                    });
+                } else {
+                    Swal.fire(
+                        'Failed!',
+                        'Could not delete the department.',
+                        'error'
+                    );
+                }
+            } catch(e) {
+                console.error(e);
+                Swal.fire(
+                    'Error!',
+                    'Something went wrong.',
+                    'error'
+                );
+            }
+        }
+    }
+</script>

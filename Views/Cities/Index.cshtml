@@ -1,0 +1,260 @@
+@model medmaptr_admin.ViewModels.Cities.CitiesIndexViewModel
+@{
+    ViewData["Title"] = "City & District Registry";
+}
+
+<!-- Custom Styles specific to this view's scrollbars if needed override global -->
+<style>
+    .custom-scrollbar::-webkit-scrollbar {
+        width: 6px;
+        height: 6px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-track {
+        background: transparent;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+        background-color: #cfd8dc;
+        border-radius: 20px;
+    }
+    .dark .custom-scrollbar::-webkit-scrollbar-thumb {
+        background-color: #455a64;
+    }
+</style>
+
+<div class="flex flex-col h-[calc(100vh-8rem)]"> <!-- Adjust height to fit within layout main area -->
+    <div class="mb-4 flex flex-col gap-1 shrink-0">
+        <h2 class="text-2xl font-display font-semibold text-text-main dark:text-white">City &amp; District Registry</h2>
+    </div>
+
+    <div class="flex flex-1 gap-6 min-h-0">
+        <!-- LEFT COLUMN: City List -->
+        <div class="w-[30%] min-w-[320px] flex flex-col bg-surface-light dark:bg-surface-dark rounded-2xl shadow-sm border border-gray-200 dark:border-gray-700 overflow-hidden">
+            <div class="p-4 bg-surface-light dark:bg-surface-dark z-10 sticky top-0 border-b border-gray-100 dark:border-gray-800">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="font-display font-semibold text-lg text-text-main dark:text-white">Cities</h3>
+                    <button class="bg-primary hover:bg-primary-dark text-white rounded-xl p-2.5 transition-all shadow-sm active:scale-95 flex items-center gap-2 text-sm font-medium px-4">
+                        <span class="material-symbols-outlined text-[18px]">add</span>
+                        Add City
+                    </button>
+                </div>
+                <div class="relative group">
+                    <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-text-secondary group-focus-within:text-primary transition-colors">search</span>
+                    <input id="citySearch" class="w-full pl-10 pr-4 py-3 bg-gray-50 dark:bg-gray-800/50 border border-transparent focus:border-primary/30 focus:bg-white dark:focus:bg-gray-800 rounded-full text-sm focus:ring-2 focus:ring-primary/20 text-text-main dark:text-white placeholder-text-secondary transition-all outline-none" placeholder="Search cities..." type="text" />
+                </div>
+            </div>
+            
+            <div class="flex-1 overflow-y-auto custom-scrollbar p-3 space-y-1">
+                @if (Model.Cities.Any())
+                {
+                    @foreach (var city in Model.Cities)
+                    {
+                        bool isSelected = Model.SelectedCity?.Id == city.Id;
+                        if (isSelected)
+                        {
+                            <!-- Selected Item -->
+                            <div class="js-city-item group flex items-center justify-between p-4 rounded-xl bg-secondary-container text-on-primary-container cursor-default shadow-sm transition-all border border-transparent" data-city-name="@city.Name">
+                                <div class="flex items-center gap-4">
+                                    <div class="bg-primary text-white p-2 rounded-lg shadow-sm">
+                                        <span class="material-symbols-outlined text-[20px]">location_city</span>
+                                    </div>
+                                    <div>
+                                        <p class="font-display font-bold text-base">@city.Name</p>
+                                        <p class="text-xs opacity-80 font-medium">Districts: - • ID: @city.Id</p>
+                                    </div>
+                                </div>
+                                <span class="material-symbols-outlined text-primary text-[20px]">arrow_forward_ios</span>
+                            </div>
+                        }
+                        else
+                        {
+                            <!-- Other Items -->
+                            <a asp-action="Index" asp-route-cityId="@city.Id" class="js-city-item group flex items-center justify-between p-4 rounded-xl hover:bg-gray-50 dark:hover:bg-gray-800 cursor-pointer transition-all border border-transparent hover:border-gray-100 dark:hover:border-gray-700 block" data-city-name="@city.Name">
+                                <div class="flex items-center gap-4">
+                                    <div class="bg-gray-100 dark:bg-gray-700 p-2 rounded-lg text-text-secondary group-hover:text-primary group-hover:bg-secondary-container transition-colors">
+                                        <span class="material-symbols-outlined text-[20px]">location_city</span>
+                                    </div>
+                                    <div>
+                                        <p class="font-display font-medium text-text-main dark:text-gray-200 group-hover:text-primary transition-colors">@city.Name</p>
+                                        <p class="text-xs text-text-secondary">Click to view districts</p>
+                                    </div>
+                                </div>
+                            </a>
+                        }
+                    }
+                }
+                else
+                {
+                    <div class="p-8 text-center">
+                        <span class="material-symbols-outlined text-4xl text-gray-300 mb-2">location_off</span>
+                        <p class="text-gray-500 text-sm">No cities found.</p>
+                    </div>
+                }
+            </div>
+        </div>
+
+        <!-- RIGHT COLUMN: District Details -->
+        <div class="flex-1 flex flex-col bg-surface-light dark:bg-surface-dark rounded-2xl shadow-sm border border-gray-200 dark:border-gray-700 overflow-hidden">
+            <!-- Details Header -->
+            <div class="px-8 py-6 border-b border-gray-100 dark:border-gray-800 flex justify-between items-start bg-gradient-to-r from-white to-gray-50 dark:from-surface-dark dark:to-gray-900">
+                <div class="flex-1">
+                    <div class="flex items-center gap-2 text-primary font-medium text-xs uppercase tracking-wider mb-2">
+                        <span class="material-symbols-outlined text-[16px]">domain</span>
+                        <span>Selected City</span>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <h2 class="text-4xl font-display font-bold text-text-main dark:text-white tracking-tight">@(Model.SelectedCity?.Name ?? "Select a City")</h2>
+                        @if (Model.SelectedCity != null) {
+                            <button class="size-8 flex items-center justify-center rounded-full text-text-secondary hover:text-primary hover:bg-primary/10 transition-colors" title="Edit City Details">
+                                <span class="material-symbols-outlined text-[20px]">edit</span>
+                            </button>
+                        }
+                    </div>
+                </div>
+                <div class="flex gap-3 mt-1">
+                    @if (Model.SelectedCity != null) {
+                    <button class="px-5 py-2.5 border border-outline/30 text-primary dark:text-primary-container dark:border-gray-600 rounded-full font-medium hover:bg-primary/5 dark:hover:bg-primary/10 transition-colors flex items-center gap-2 group">
+                        <span class="material-symbols-outlined text-[20px] group-hover:scale-110 transition-transform">add_location_alt</span>
+                        Add New District
+                    </button>
+                    }
+                </div>
+            </div>
+
+            <!-- District Filter Bar -->
+            <div class="px-8 py-3 border-b border-gray-100 dark:border-gray-800 bg-white dark:bg-surface-dark flex gap-4 items-center justify-between">
+                <div class="relative flex-1 max-w-sm">
+                    <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-text-secondary text-[18px]">filter_list</span>
+                    <input id="districtSearch" class="w-full pl-10 pr-4 py-2 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-full text-sm focus:ring-1 focus:ring-primary focus:border-primary text-text-main dark:text-white placeholder-text-secondary transition-all" placeholder="Filter districts by name..." type="text" />
+                </div>
+                <div class="flex items-center gap-4 text-sm">
+                    <div class="flex items-center gap-1.5 text-text-secondary px-3 py-1 rounded-md bg-gray-50 dark:bg-gray-800">
+                        <span class="material-symbols-outlined text-[16px]">sort</span>
+                        <select class="bg-transparent border-none font-medium text-text-main dark:text-white focus:ring-0 cursor-pointer py-0 pl-0 pr-6 text-sm">
+                            <option>Name (A-Z)</option>
+                            <option>Hospitals (High-Low)</option>
+                            <option>Risk Score</option>
+                        </select>
+                    </div>
+                    <span class="text-xs font-medium text-gray-400">Showing 5 of 39 districts</span>
+                </div>
+            </div>
+
+            <!-- District List/Grid -->
+            <div class="flex-1 overflow-y-auto custom-scrollbar bg-gray-50/30 dark:bg-[#152624]">
+                <div class="p-6">
+                    <div class="bg-surface-light dark:bg-surface-dark rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm overflow-hidden">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="border-b border-gray-100 dark:border-gray-700 bg-gray-50/80 dark:bg-gray-800/80">
+                                    <th class="py-4 px-6 font-semibold text-xs uppercase tracking-wider text-text-secondary font-display">District Name</th>
+                                    <th class="py-4 px-6 font-semibold text-xs uppercase tracking-wider text-text-secondary font-display">Code</th>
+                                    <th class="py-4 px-6 font-semibold text-xs uppercase tracking-wider text-text-secondary font-display">Hospitals</th>
+                                    <th class="py-4 px-6 font-semibold text-xs uppercase tracking-wider text-text-secondary font-display">Status</th>
+                                    <th class="py-4 px-6 font-semibold text-xs uppercase tracking-wider text-text-secondary font-display text-right">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
+                                @if (Model.SelectedCityDistricts.Any())
+                                {
+                                    foreach (var district in Model.SelectedCityDistricts)
+                                    {
+                                        <!-- District Row -->
+                                        <tr class="js-district-row group hover:bg-blue-50/30 dark:hover:bg-gray-800/50 transition-colors" data-district-name="@district.Name">
+                                            <td class="py-4 px-6">
+                                                <div class="flex items-center gap-4">
+                                                    @{
+                                                        // Generate a short code from name for avatar
+                                                        string shortCode = district.Name.Length >= 2 ? district.Name.Substring(0, 2).ToUpper() : district.Name.ToUpper();
+                                                    }
+                                                    <div class="size-10 rounded-full bg-indigo-50 text-indigo-700 dark:bg-indigo-900/20 dark:text-indigo-300 flex items-center justify-center font-bold text-sm shadow-sm border border-indigo-100 dark:border-indigo-800">@shortCode</div>
+                                                    <div>
+                                                        <span class="font-semibold text-text-main dark:text-white block">@district.Name</span>
+                                                       
+                                                    </div>
+                                                </div>
+                                            </td>
+                                            <td class="py-4 px-6 text-sm text-text-secondary font-mono">TR-@Model.SelectedCity?.Id-@district.Id</td>
+                                            <td class="py-4 px-6">
+                                                <div class="flex items-center gap-2">
+                                                    <!-- Mock data for now -->
+                                                    <div class="w-24 h-2 bg-gray-100 rounded-full overflow-hidden">
+                                                        <div class="h-full bg-primary rounded-full" style="width: 50%"></div>
+                                                    </div>
+                                                    <span class="text-xs font-medium">-</span>
+                                                </div>
+                                            </td>
+                                            <td class="py-4 px-6">
+                                                <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-green-50 text-green-700 border border-green-100 dark:bg-green-900/20 dark:text-green-300 dark:border-green-800">
+                                                    Active
+                                                </span>
+                                            </td>
+                                            <td class="py-4 px-6 text-right">
+                                                <div class="flex items-center justify-end gap-1 opacity-60 group-hover:opacity-100 transition-opacity">
+                                                    <button class="p-2 text-text-secondary hover:text-primary hover:bg-primary/10 rounded-full transition-colors" title="Edit District">
+                                                        <span class="material-symbols-outlined text-[18px]">edit</span>
+                                                    </button>
+                                                    <button class="p-2 text-text-secondary hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-full transition-colors" title="Delete">
+                                                        <span class="material-symbols-outlined text-[18px]">delete</span>
+                                                    </button>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    }
+                                }
+                                else
+                                {
+                                    <tr>
+                                        <td colspan="5" class="py-12 text-center text-gray-500">
+                                            @if (Model.SelectedCity != null)
+                                            {
+                                                <p>No districts found in this city.</p>
+                                            }
+                                            else
+                                            {
+                                                <p>Select a city to view districts.</p>
+                                            }
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        (function () {
+            const citySearch = document.getElementById('citySearch');
+            const cityItems = Array.from(document.querySelectorAll('.js-city-item[data-city-name]'));
+
+            if (citySearch && cityItems.length) {
+                citySearch.addEventListener('input', function () {
+                    const term = citySearch.value.trim().toLocaleLowerCase();
+                    cityItems.forEach((item) => {
+                        const name = (item.getAttribute('data-city-name') || '').toLocaleLowerCase();
+                        const isMatch = term.length === 0 || name.includes(term);
+                        item.classList.toggle('hidden', !isMatch);
+                    });
+                });
+            }
+
+            const districtSearch = document.getElementById('districtSearch');
+            const districtRows = Array.from(document.querySelectorAll('.js-district-row[data-district-name]'));
+
+            if (districtSearch && districtRows.length) {
+                districtSearch.addEventListener('input', function () {
+                    const term = districtSearch.value.trim().toLocaleLowerCase();
+                    districtRows.forEach((row) => {
+                        const name = (row.getAttribute('data-district-name') || '').toLocaleLowerCase();
+                        const isMatch = term.length === 0 || name.includes(term);
+                        row.classList.toggle('hidden', !isMatch);
+                    });
+                });
+            }
+        })();
+    </script>
+}

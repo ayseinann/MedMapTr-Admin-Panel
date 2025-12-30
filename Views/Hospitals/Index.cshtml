@@ -1,0 +1,267 @@
+@model medmaptr_admin.ViewModels.Hospitals.HospitalListViewModel
+
+@{
+    ViewData["Title"] = "Hospitals";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+    <style>
+        #map { height: 400px; width: 100%; border-radius: 0.5rem; }
+        .leaflet-container { font-family: inherit; }
+    </style>
+}
+
+<!-- Top Header & Breadcrumbs -->
+<header class="flex-shrink-0 pt-6 pb-2">
+    <div class="max-w-[1400px] mx-auto w-full flex flex-col gap-6">
+        <div class="flex items-center gap-2 text-sm">
+            <a class="text-text-secondary hover:text-primary transition-colors font-medium" asp-controller="Dashboard" asp-action="Index">Dashboard</a>
+            <span class="material-symbols-outlined text-text-secondary" style="font-size: 16px;">chevron_right</span>
+            <span class="text-white font-medium">Hospitals</span>
+        </div>
+        <div class="flex flex-col md:flex-row justify-between items-start md:items-end gap-4">
+            <div class="flex flex-col gap-1">
+                <h2 class="text-white tracking-tight text-3xl md:text-4xl font-bold">Hospital Directory</h2>
+                <p class="text-text-secondary text-sm md:text-base">Manage registered healthcare facilities and occupancy.</p>
+            </div>
+            <a asp-action="Create" class="flex shrink-0 cursor-pointer items-center justify-center gap-2 overflow-hidden rounded-full h-12 px-6 bg-primary hover:bg-opacity-90 active:scale-95 text-background-dark font-bold text-sm shadow-[0_0_20px_rgba(56,224,123,0.3)] transition-all duration-200">
+                <span class="material-symbols-outlined icon-filled" style="font-size: 20px;">add</span>
+                <span>Add New Hospital</span>
+            </a>
+        </div>
+    </div>
+</header>
+
+<div class="max-w-[1400px] mx-auto w-full flex flex-col gap-6 pb-10">
+    <form method="get" asp-action="Index" class="flex flex-col lg:flex-row gap-4 justify-between items-center bg-surface-dark/50 p-2 rounded-[2rem] border border-surface-highlight/30">
+        <div class="relative w-full lg:max-w-md group">
+            <div class="absolute inset-y-0 left-0 flex items-center pl-4 pointer-events-none">
+                <span class="material-symbols-outlined text-text-secondary group-focus-within:text-primary transition-colors">search</span>
+            </div>
+            <input asp-for="SearchTerm" class="block w-full p-3 pl-12 text-sm text-white bg-transparent border-none focus:ring-0 placeholder-text-secondary/70 focus:placeholder-white/50" placeholder="Search by name, ID, or city..." type="text" />
+        </div>
+
+        <div class="flex gap-2 overflow-x-auto pb-1 lg:pb-0 w-full lg:w-auto px-2 lg:px-0 no-scrollbar items-center">
+            
+            <select asp-for="SelectedCityId" asp-items="@(new SelectList(Model.Cities, "Id", "Name"))" 
+                    class="h-10 rounded-full bg-surface-dark hover:bg-surface-dark/80 transition-colors pl-4 pr-8 border border-surface-highlight/30 hover:border-primary/50 text-white text-sm font-medium focus:ring-primary focus:border-primary cursor-pointer appearance-none"
+                    onchange="this.form.submit()">
+                <option value="" class="bg-surface-dark text-white">All Cities</option>
+            </select>
+
+            <select asp-for="SelectedType" asp-items="Model.Types" 
+                    class="h-10 rounded-full bg-surface-dark hover:bg-surface-dark/80 transition-colors pl-4 pr-8 border border-surface-highlight/30 hover:border-primary/50 text-white text-sm font-medium focus:ring-primary focus:border-primary cursor-pointer appearance-none"
+                    onchange="this.form.submit()">
+                <option value="" class="bg-surface-dark text-white">All Types</option>
+            </select>
+
+            <button type="submit" class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary hover:bg-primary hover:text-background-dark transition-all">
+                <span class="material-symbols-outlined icon-filled" style="font-size: 20px;">filter_list</span>
+            </button>
+        </div>
+    </form>
+
+    <div class="bg-surface-dark border border-surface-highlight/30 rounded-[2rem] overflow-hidden shadow-xl">
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm text-text-secondary">
+                <thead class="bg-surface-highlight/40 text-xs uppercase text-white font-semibold">
+                    <tr>
+                        <th class="px-6 py-5 rounded-tl-[2rem] min-w-[300px]">Hospital Name</th>
+                        <th class="px-6 py-5">City</th>
+                        <th class="px-6 py-5">Type</th>
+                        <th class="px-6 py-5">Occupancy Rate</th>
+                        <th class="px-6 py-5">Contact</th>
+                        <th class="px-6 py-5 text-right rounded-tr-[2rem]">Actions</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-surface-highlight/30">
+                @if (!Model.Hospitals.Any())
+                {
+                    <tr>
+                        <td colspan="6" class="px-6 py-8 text-center text-text-secondary">No hospitals found.</td>
+                    </tr>
+                }
+                else
+                {
+                    foreach (var h in Model.Hospitals)
+                    {
+                        var occupancyPercent = h.OccupancyPercent ?? 0;
+                        var occupancyColor = h.OccupancyStatus switch
+                        {
+                            "Critical" => "bg-red-500",
+                            "High" => "bg-yellow-400",
+                            "Normal" => "bg-primary",
+                            _ => "bg-primary/40"
+                        };
+
+                        var typeBadge = h.Type switch
+                        {
+                            HospitalType.State => "bg-blue-500/10 text-blue-400 border-blue-500/20",
+                            HospitalType.TrainingAndResearch => "bg-amber-500/10 text-amber-300 border-amber-500/20",
+                            HospitalType.CityHospital => "bg-sky-500/10 text-sky-300 border-sky-500/20",
+                            HospitalType.University => "bg-yellow-500/10 text-yellow-400 border-yellow-500/20",
+                            HospitalType.Private => "bg-purple-500/10 text-purple-400 border-purple-500/20",
+                            HospitalType.Dental => "bg-emerald-500/10 text-emerald-300 border-emerald-500/20",
+                            HospitalType.MaternityAndChildren => "bg-pink-500/10 text-pink-300 border-pink-500/20",
+                            HospitalType.Psychiatric => "bg-indigo-500/10 text-indigo-300 border-indigo-500/20",
+                            HospitalType.Rehabilitation => "bg-teal-500/10 text-teal-300 border-teal-500/20",
+                            HospitalType.Oncology => "bg-orange-500/10 text-orange-300 border-orange-500/20",
+                            HospitalType.Emergency => "bg-red-500/10 text-red-300 border-red-500/20",
+                            HospitalType.Military => "bg-slate-500/10 text-slate-300 border-slate-500/20",
+                            HospitalType.Specialty => "bg-lime-500/10 text-lime-300 border-lime-500/20",
+                            _ => "bg-slate-500/10 text-slate-300 border-slate-500/20"
+                        };
+
+                        <tr class="group hover:bg-surface-highlight/20 transition-colors">
+                            <td class="px-6 py-4">
+                                <div class="flex items-center gap-4">
+                                    <div class="h-10 w-10 rounded-full bg-surface-highlight flex-shrink-0 bg-cover bg-center border border-white/10"></div>
+                                    <div class="flex flex-col">
+                                        <span class="text-white font-medium text-base group-hover:text-primary transition-colors">@h.Name</span>
+                                        <span class="text-xs text-text-secondary">ID: #HOS-@h.Id</span>
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="px-6 py-4 text-white">@h.CityName @if (!string.IsNullOrEmpty(h.DistrictName)) { <span class="text-text-secondary text-xs">(@h.DistrictName)</span> }</td>
+                            <td class="px-6 py-4">
+                                <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium border @typeBadge">@h.TypeDisplay</span>
+                            </td>
+                            <td class="px-6 py-4">
+                                @if (h.OccupancyPercent.HasValue)
+                                {
+                                    <div class="flex flex-col gap-1 w-32">
+                                        <div class="flex justify-between text-xs mb-1">
+                                            <span class="text-white font-medium">@occupancyPercent%</span>
+                                            <span class="text-text-secondary">@h.OccupancyStatus</span>
+                                        </div>
+                                        <div class="w-full bg-surface-highlight rounded-full h-1.5">
+                                            <div class="@occupancyColor h-1.5 rounded-full" style="width: @occupancyPercent%"></div>
+                                        </div>
+                                    </div>
+                                }
+                                else
+                                {
+                                    <span class="text-text-secondary">—</span>
+                                }
+                            </td>
+                            <td class="px-6 py-4 font-mono text-xs">@(!string.IsNullOrWhiteSpace(h.Phone) ? h.Phone : "—")</td>
+                            <td class="px-6 py-4 text-right">
+                                <div class="flex items-center justify-end gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                                    <button onclick="showMap('@h.Name', @h.Lat.ToString(System.Globalization.CultureInfo.InvariantCulture), @h.Lon.ToString(System.Globalization.CultureInfo.InvariantCulture))"
+                                            class="p-2 rounded-full hover:bg-surface-highlight text-text-secondary hover:text-white transition-colors" title="Show on Map">
+                                        <span class="material-symbols-outlined" style="font-size: 20px;">map</span>
+                                    </button>
+                                    <a asp-controller="Hospitals" asp-action="Edit" asp-route-id="@h.Id"
+                                       class="p-2 rounded-full hover:bg-surface-highlight text-text-secondary hover:text-white transition-colors" title="Edit">
+                                        <span class="material-symbols-outlined" style="font-size: 20px;">edit</span>
+                                    </a>
+                                    <form asp-controller="Hospitals" asp-action="Delete" asp-route-id="@h.Id" method="post" class="inline">
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="p-2 rounded-full hover:bg-red-500/20 text-text-secondary hover:text-red-400 transition-colors" title="Delete">
+                                            <span class="material-symbols-outlined" style="font-size: 20px;">delete</span>
+                                        </button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                }
+                </tbody>
+            </table>
+        </div>
+
+        <div class="flex flex-col md:flex-row items-center justify-between gap-4 px-6 py-4 bg-surface-highlight/10 border-t border-surface-highlight/30">
+            <p class="text-xs text-text-secondary font-medium">
+                Showing page <span class="text-white">@Model.PageNumber</span> of <span class="text-white">@Model.TotalPages</span>
+            </p>
+            <div class="flex items-center gap-2">
+                 <a asp-action="Index"
+                    asp-route-page="@(Model.PageNumber - 1)"
+                   asp-route-searchTerm="@Model.SearchTerm"
+                   asp-route-selectedCityId="@Model.SelectedCityId"
+                   asp-route-selectedType="@Model.SelectedType"
+                    class="flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors @(Model.HasPreviousPage ? "bg-surface-highlight hover:bg-primary/20 text-white" : "bg-transparent text-text-secondary cursor-not-allowed opacity-50 pointer-events-none")">
+                     <span class="material-symbols-outlined" style="font-size: 16px;">chevron_left</span>
+                     Previous
+                 </a>
+                 <a asp-action="Index"
+                    asp-route-page="@(Model.PageNumber + 1)"
+                   asp-route-searchTerm="@Model.SearchTerm"
+                   asp-route-selectedCityId="@Model.SelectedCityId"
+                   asp-route-selectedType="@Model.SelectedType"
+                    class="flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors @(Model.HasNextPage ? "bg-surface-highlight hover:bg-primary/20 text-white" : "bg-transparent text-text-secondary cursor-not-allowed opacity-50 pointer-events-none")">
+                     Next
+                     <span class="material-symbols-outlined" style="font-size: 16px;">chevron_right</span>
+                 </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Map Modal -->
+<div id="mapModal" class="fixed inset-0 z-50 hidden" aria-labelledby="modal-title" role="dialog" aria-modal="true">
+    <div class="fixed inset-0 bg-black/70 backdrop-blur-sm transition-opacity" onclick="closeMapModal()"></div>
+    <div class="fixed inset-0 z-10 w-screen overflow-y-auto">
+        <div class="flex min-h-full items-end justify-center p-4 text-center sm:items-center sm:p-0">
+            <div class="relative transform overflow-hidden rounded-2xl bg-surface-dark border border-surface-highlight text-left shadow-xl transition-all sm:my-8 sm:w-full sm:max-w-3xl">
+                <div class="px-4 pb-4 pt-5 sm:p-6">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="text-xl font-bold text-white" id="modal-title">Hospital Location</h3>
+                        <button type="button" class="text-text-secondary hover:text-white transition-colors" onclick="closeMapModal()">
+                            <span class="material-symbols-outlined">close</span>
+                        </button>
+                    </div>
+                    <div id="map" class="w-full bg-surface-highlight rounded-xl border border-white/10"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    <script>
+        let map = null;
+        let marker = null;
+
+        function showMap(name, lat, lon) {
+            const modal = document.getElementById('mapModal');
+            modal.classList.remove('hidden');
+            
+            // Wait for modal to be visible before initializing map
+            setTimeout(() => {
+                if (!map) {
+                    map = L.map('map').setView([lat, lon], 15);
+                    
+                    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+                    }).addTo(map);
+                } else {
+                    map.setView([lat, lon], 15);
+                    map.invalidateSize(); // Fix for map not rendering correctly in hidden div
+                }
+
+                if (marker) {
+                    map.removeLayer(marker);
+                }
+
+                marker = L.marker([lat, lon]).addTo(map)
+                    .bindPopup(`<b style="color:black">${name}</b>`)
+                    .openPopup();
+            }, 100);
+        }
+
+        function closeMapModal() {
+            const modal = document.getElementById('mapModal');
+            modal.classList.add('hidden');
+        }
+
+        // Close on escape key
+        document.addEventListener('keydown', function(event) {
+            if (event.key === "Escape") {
+                closeMapModal();
+            }
+        });
+    </script>
+}
